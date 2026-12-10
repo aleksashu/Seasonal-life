@@ -27,7 +27,7 @@ Categories describe the type of experience. Season and recurrence are separate a
 
 ## Clickable mobile prototype
 
-Use the four primary destinations in the PRD as the starting point for the screen inventory. [PRD](https://app.notion.com/p/431f0b37c5fd81eb8ec5fc00eb1588eb) · [Miro information architecture](https://miro.com/app/board/uXjVEEDU1Gw=/?moveToWidget=3458764693004789565)
+The founder approved the four primary destinations for prototyping. Use them as the starting point for the screen inventory. [Prototype scope decision](https://app.notion.com/p/432f0b37c5fd81c8812ad953e282367a) [PRD](https://app.notion.com/p/431f0b37c5fd81eb8ec5fc00eb1588eb) · [Miro information architecture](https://miro.com/app/board/uXjVEEDU1Gw=/?moveToWidget=3458764693004789565)
 
 | Destination | Core purpose to test |
 | --- | --- |
@@ -36,4 +36,4 @@ Use the four primary destinations in the PRD as the starting point for the scree
 | Plan | Choose a date, see upcoming plans, and understand how to add one to a calendar. |
 | Journal | Log a spontaneous or planned experience and revisit dated memories with notes and photos. |
 
-Map the plan, log and reflection paths in Miro. Test whether people can discover an idea, plan or log it, skip reflection and find the memory again. Review privacy and backup controls in the screen inventory. Mood scales, the Settings layout and seasonal review screens remain design explorations. Navigation and the screen inventory need founder approval. [UX & Design Specification](https://app.notion.com/p/431f0b37c5fd8103b108d2f3a180e383) · [Information architecture work package](https://app.notion.com/p/431f0b37c5fd81c19b8de82fe147e700) · [Miro wireframes](https://miro.com/app/board/uXjVEEDU1Gw=/?moveToWidget=3458764693004789570)
+Map the plan, log and reflection paths in Miro. Test whether people can discover an idea, plan or log it, skip reflection and find the memory again. Review privacy and backup controls in the screen inventory. Mood scales, the Settings layout and seasonal review screens remain design explorations. The full screen inventory remains open for founder review. [Clickable prototype](https://miro.com/app/board/uXjVEEDU1Gw=/?moveToWidget=3458764693073487064) [UX & Design Specification](https://app.notion.com/p/431f0b37c5fd8103b108d2f3a180e383) · [Information architecture work package](https://app.notion.com/p/431f0b37c5fd81c19b8de82fe147e700) · [Miro wireframes](https://miro.com/app/board/uXjVEEDU1Gw=/?moveToWidget=3458764693004789570)

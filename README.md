@@ -6,7 +6,7 @@ Seasonal Living is a personal project that helps people in Germany discover, pla
 
 ## Project status
 
-Seasonal Living is in discovery and UX design. The next outcome is a clickable mobile prototype that tests the core journeys. This repository contains the documentation scaffold and directories for future work.
+Seasonal Living is in discovery and UX design. The first clickable prototype is ready for usability testing. The next step is to test the core journeys on iPhone. [Miro prototype](https://miro.com/app/board/uXjVEEDU1Gw=/?moveToWidget=3458764693073487064)
 
 ## Where work lives
 

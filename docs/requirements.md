@@ -2,9 +2,11 @@
 
 This document reflects the Notion PRD and Product Change Log reviewed on 10 December 2026. The founder owns product decisions, and Notion holds their authoritative status. [PRD](https://app.notion.com/p/431f0b37c5fd81eb8ec5fc00eb1588eb) · [Product Change Log](https://app.notion.com/p/432f0b37c5fd81a4afe9cf9f0397ee97)
 
-## Accepted product decision
+## Accepted product decisions
 
 **Design before development** is marked Accepted in the Decision Log. The current deliverable is a clickable mobile prototype and usability findings. [Decision Log entry](https://app.notion.com/p/431f0b37c5fd8147af80df5c9466a73a) · [Product HQ](https://app.notion.com/p/431f0b37c5fd817aa78df2a869b0eb07)
+
+The founder confirmed the proposed MVP baseline and the four primary sections for prototyping on 10 December 2026. Final implementation scope and exclusions remain open. [Prototype scope decision](https://app.notion.com/p/432f0b37c5fd81c8812ad953e282367a)
 
 ## Current product direction and constraints
 
@@ -18,7 +20,7 @@ These are the product requirements recorded in the PRD. Final founder approval o
 
 | Area | Requirement | Future acceptance check |
 | --- | --- | --- |
-| Mobile experience | Mobile-first PWA and four primary destinations named Today, Explore, Plan and Journal. | Install on iPhone and complete the core flows on a small screen. Navigation and screen inventory have a separate sign-off in the backlog. |
+| Mobile experience | Mobile-first PWA and four primary destinations named Today, Explore, Plan and Journal. | Install on iPhone and complete the core flows on a small screen. Review the full screen inventory for the four approved prototype destinations. |
 | Explore and seasonal content | Germany-wide starter lists grouped into six categories with subtitles. Show the current season first and let users add and edit activities inline. Allow regional ideas. Include **Visit a music festival** as a separate Summer item. | Open Explore in each season, verify the default and category copy, and add or edit an activity in place. |
 | Season boundaries | Winter is January–March, Spring April–May, Summer June–September and Fall October–December. | Verify that the default changes at the start of each defined season, including the year boundary. |
 | Plan and export | Store a planned date separately from the actual experience date. Support Google Calendar and ICS export. | Plan an activity and verify that both export paths produce the intended calendar date. |
@@ -38,8 +40,8 @@ These are the product requirements recorded in the PRD. Final founder approval o
 
 | Decision | Open question or approval needed |
 | --- | --- |
-| MVP and exclusions | Approve the requirements and exclusions in Notion. Clarify whether the six default categories are user-editable or activity editing alone is in scope. |
-| Navigation and prototype | Approve the navigation and screen inventory. Confirm the tested prototype and the transition from discovery to development. |
+| MVP and exclusions | Confirm the final requirements and exclusions for implementation in Notion. Clarify whether the six default categories are user-editable or activity editing alone is in scope. |
+| Navigation and prototype | Review the screen inventory for the four approved prototype destinations. Confirm the tested prototype and the transition from discovery to development. |
 | Reflection and language | Choose mood and energy scales and any required consent interactions. Confirm first-release language and regional content scope. |
 | Calendar and privacy | Confirm export behavior and the privacy boundary for user data. Calendar sync, cloud storage, sharing and AI each require a product decision before entering scope. |
 | Validation and release | Confirm beta size, dates, budget and launch criteria, then record the launch decision after the personal alpha and friends beta. |
