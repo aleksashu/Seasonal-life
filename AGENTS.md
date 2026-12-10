@@ -3,7 +3,8 @@
 ## Where decisions live
 
 - Use Notion as the single source of truth for product management. Read the PRD and both logs before changing product scope or reporting a product decision as current. [Product HQ](https://app.notion.com/p/431f0b37c5fd817aa78df2a869b0eb07) · [PRD](https://app.notion.com/p/431f0b37c5fd81eb8ec5fc00eb1588eb) · [Product Change Log](https://app.notion.com/p/432f0b37c5fd81a4afe9cf9f0397ee97) · [Decision Log](https://app.notion.com/p/431f0b37c5fd81cd92b7cfdf7a558973)
-- Use Miro for discovery, flows, wireframes and prototype exploration. Treat ideas from Miro as discovery inputs until their status is recorded in Notion. [Miro Product Lab](https://miro.com/app/board/uXjVEEDU1Gw=/)
+- Use Miro to explore product value, positioning, marketing experiments and business strategy. Record product decisions in Notion. [Miro Product & Business Lab](https://miro.com/app/board/uXjVEEDU1Gw=/?moveToWidget=3458764693078288032)
+- Use Figma for interface design and interaction testing. Include the relevant design frame and a verification step in implementation pull requests when the design changes. [Figma screen map](https://www.figma.com/design/7WQELxUoo9uhudv9hmjnQK/Seasonal-life?node-id=19-2)
 - Use GitHub as the source of truth for implementation. Keep repository docs aligned with the relevant Notion decisions and link sources when summarizing product requirements.
 - The founder owns product decisions. Surface conflicts, pending approvals and proposals in the work you hand back. Update the repository summary after the corresponding decision is recorded in Notion.
 

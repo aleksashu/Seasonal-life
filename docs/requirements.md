@@ -32,7 +32,7 @@ These are the product requirements recorded in the PRD. Final founder approval o
 
 ## Proposed and later work
 
-- Mood and energy charts, pride history views, seasonal statistics or reviews, and additional city content are later ideas. Treat chart and seasonal-review elements in the Miro wireframes as explorations. [PRD](https://app.notion.com/p/431f0b37c5fd81eb8ec5fc00eb1588eb) · [Miro roadmap](https://miro.com/app/board/uXjVEEDU1Gw=/?moveToWidget=3458764693004789568)
+- Mood and energy charts, pride history views, seasonal statistics or reviews, and additional city content are later ideas. [PRD](https://app.notion.com/p/431f0b37c5fd81eb8ec5fc00eb1588eb) · [Miro roadmap](https://miro.com/app/board/uXjVEEDU1Gw=/?moveToWidget=3458764693004789568)
 - Opt-in AI insights are proposed and subject to privacy review and validation. Optional sync and sharing are later possibilities. [AI review decision](https://app.notion.com/p/431f0b37c5fd816d8869e259c1780110) · [Miro roadmap](https://miro.com/app/board/uXjVEEDU1Gw=/?moveToWidget=3458764693004789568)
 - The local-first PWA proposal describes an architecture for delivering the local storage and backup requirements. [Architecture notes](architecture.md) · [Local-first PWA decision](https://app.notion.com/p/431f0b37c5fd811e8a28e52e3634fd70)
 

@@ -27,7 +27,7 @@ Categories describe the type of experience. Season and recurrence are separate a
 
 ## Clickable mobile prototype
 
-The founder approved the four primary destinations for prototyping. Use them as the starting point for the screen inventory. [Prototype scope decision](https://app.notion.com/p/432f0b37c5fd81c8812ad953e282367a) [PRD](https://app.notion.com/p/431f0b37c5fd81eb8ec5fc00eb1588eb) · [Miro information architecture](https://miro.com/app/board/uXjVEEDU1Gw=/?moveToWidget=3458764693004789565)
+Use the clickable HTML v9 prototype to test the seasonal lists and memories. The founder approved four primary destinations for the planned MVP prototype. Use them as the starting point for that screen inventory. [HTML v9 prototype](https://www.figma.com/proto/7WQELxUoo9uhudv9hmjnQK/Seasonal-life?page-id=3%3A2&node-id=10-60&scaling=scale-down&starting-point-node-id=10%3A60) · [Planned MVP navigation](https://www.figma.com/design/7WQELxUoo9uhudv9hmjnQK/Seasonal-life?node-id=3-4) · [Prototype scope decision](https://app.notion.com/p/432f0b37c5fd81c8812ad953e282367a)
 
 | Destination | Core purpose to test |
 | --- | --- |
@@ -36,4 +36,4 @@ The founder approved the four primary destinations for prototyping. Use them as 
 | Plan | Choose a date, see upcoming plans, and understand how to add one to a calendar. |
 | Journal | Log a spontaneous or planned experience and revisit dated memories with notes and photos. |
 
-Map the plan, log and reflection paths in Miro. Test whether people can discover an idea, plan or log it, skip reflection and find the memory again. Review privacy and backup controls in the screen inventory. Mood scales, the Settings layout and seasonal review screens remain design explorations. The full screen inventory remains open for founder review. [Clickable prototype](https://miro.com/app/board/uXjVEEDU1Gw=/?moveToWidget=3458764693073487064) [UX & Design Specification](https://app.notion.com/p/431f0b37c5fd8103b108d2f3a180e383) · [Information architecture work package](https://app.notion.com/p/431f0b37c5fd81c19b8de82fe147e700) · [Miro wireframes](https://miro.com/app/board/uXjVEEDU1Gw=/?moveToWidget=3458764693004789570)
+Map the plan, log and reflection paths in Figma. Test whether people can discover an idea, plan or log it, skip reflection and find the memory again. Review privacy and backup controls in the screen inventory. Mood scales, the Settings layout and seasonal review screens remain design explorations. The full screen inventory remains open for founder review. [Figma screen map](https://www.figma.com/design/7WQELxUoo9uhudv9hmjnQK/Seasonal-life?node-id=19-2) · [UX & Design Specification](https://app.notion.com/p/431f0b37c5fd8103b108d2f3a180e383) · [Information architecture work package](https://app.notion.com/p/431f0b37c5fd81c19b8de82fe147e700)
