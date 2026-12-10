@@ -19,7 +19,7 @@ const categories = [
 ];
 const seasons = {
   Winter: {
-    period: "January–March",
+    start: "01-01",
     ideas: [
       "Take a winter hike",
       "Host a board game night",
@@ -30,7 +30,7 @@ const seasons = {
     ],
   },
   Spring: {
-    period: "April–May",
+    start: "04-01",
     ideas: [
       "Take a cherry blossom walk",
       "Have an outdoor picnic",
@@ -41,7 +41,7 @@ const seasons = {
     ],
   },
   Summer: {
-    period: "June–September",
+    start: "06-01",
     ideas: [
       "Spend a day by a lake",
       "Have a picnic with friends",
@@ -52,7 +52,7 @@ const seasons = {
     ],
   },
   Fall: {
-    period: "October–December",
+    start: "10-01",
     ideas: [
       "Take a woodland walk",
       "Meet a friend for tea",
@@ -68,10 +68,25 @@ const energyLevels = ["Quiet", "Steady", "Lively"];
 const storageKey = "seasonal-living-v10";
 const activityTypes = ["Recurring", "Seasonal"];
 const seasonNames = Object.keys(seasons);
+const defaultStarts = Object.fromEntries(
+  seasonNames.map((name) => [name, seasons[name].start]),
+);
 const dayFormat = new Intl.DateTimeFormat("en-GB", {
   dateStyle: "full",
   timeZone: "UTC",
 });
+const shortDay = new Intl.DateTimeFormat("en-GB", {
+  day: "numeric",
+  month: "short",
+  timeZone: "UTC",
+});
+const monthFormat = new Intl.DateTimeFormat("en-GB", {
+  month: "long",
+  timeZone: "UTC",
+});
+const monthNames = Array.from({ length: 12 }, (_, i) =>
+  monthFormat.format(new Date(Date.UTC(2001, i, 1))),
+);
 const get = (id) => document.getElementById(id);
 const newId = () => crypto.randomUUID();
 
@@ -81,15 +96,40 @@ function localDay(now = new Date()) {
     .join("-");
 }
 
+function seasonCalendar(day, starts = state.profile?.starts ?? defaultStarts) {
+  const year = Number(day.slice(0, 4));
+  const all = [year - 1, year, year + 1]
+    .flatMap((y) =>
+      seasonNames.map((name) => ({
+        name,
+        start: String(y).padStart(4, "0") + "-" + starts[name],
+      })),
+    )
+    .sort((a, b) => a.start.localeCompare(b.start));
+  const next = all.findIndex((entry) => entry.start > day);
+  return all.slice(next - 1, next + 3).map((entry, i) => ({
+    ...entry,
+    end: all[next + i].start,
+  }));
+}
+
 function currentSeason() {
-  const month = new Date().getMonth() + 1;
-  return month <= 3
-    ? "Winter"
-    : month <= 5
-      ? "Spring"
-      : month <= 9
-        ? "Summer"
-        : "Fall";
+  return seasonCalendar(localDay())[0].name;
+}
+
+function validStarts(starts) {
+  if (!starts || typeof starts !== "object") return false;
+  const days = seasonNames.map((name) => starts[name]);
+  return (
+    new Set(days).size === seasonNames.length &&
+    days.every((day) => typeof day === "string" && validDate("2001-" + day))
+  );
+}
+
+function offsetDay(day, offset) {
+  const date = new Date(day + "T00:00:00Z");
+  date.setUTCDate(date.getUTCDate() + offset);
+  return date.toISOString().slice(0, 10);
 }
 
 function validDate(value) {
@@ -169,6 +209,7 @@ function migrateLegacy(lists) {
       if (row.done || row.note || row.photos?.length) {
         migrated.memories.push({
           id: newId(),
+          activityId: activity.id,
           title: activity.title,
           date: null,
           note: typeof row.note === "string" ? row.note : "",
@@ -192,7 +233,13 @@ function readBackup(value) {
     throw new Error("Unknown backup format.");
   }
   const validEntry = (entry) => validId(entry?.id) && nonempty(entry.title);
+  const hasValidActivity = (item) =>
+    item.activityId === undefined || validId(item.activityId);
   if (
+    (value.profile !== undefined &&
+      (typeof value.profile?.name !== "string" ||
+        value.profile.name.length > 60 ||
+        !validStarts(value.profile.starts))) ||
     !value.activities.every(
       (item) =>
         validEntry(item) &&
@@ -204,11 +251,16 @@ function readBackup(value) {
     ) ||
     !value.plans.every(
       (item) =>
-        validEntry(item) && validDate(item.date) && item.date <= "9999-12-30",
+        validEntry(item) &&
+        hasValidActivity(item) &&
+        validDate(item.date) &&
+        item.date <= "9999-12-30",
     ) ||
     !value.memories.every(
       (item) =>
         validEntry(item) &&
+        hasValidActivity(item) &&
+        (item.plannedDate === undefined || validDate(item.plannedDate)) &&
         (item.date === null || validDate(item.date)) &&
         typeof item.note === "string" &&
         validPhotos(item.photos),
@@ -221,7 +273,7 @@ function readBackup(value) {
         ["", ...energyLevels].includes(item.energy) &&
         Array.isArray(item.pride) &&
         item.pride.length <= 3 &&
-        item.pride.every(nonempty),
+        item.pride.every((note) => typeof note === "string"),
     ) ||
     ![value.activities, value.plans, value.memories].every(uniqueRecords) ||
     new Set(value.reflections.map(({ date }) => date)).size !==
@@ -234,8 +286,17 @@ function readBackup(value) {
 
 let state = starterState();
 let stored = null;
-let view = "today";
-let season = currentSeason();
+let view = "welcome";
+let season;
+let exploreSort = "category";
+let journalSort = "recent";
+let dashboardPeriod = "month";
+let dashboardDay;
+let profileDraft = "";
+let returningView = "today";
+let pendingPride;
+let prideTimer;
+let renderedDay;
 const main = get("screen");
 const dialog = get("dialog");
 
@@ -298,6 +359,13 @@ function inputOf(type, value = "", required = true) {
 }
 
 function setView(nextView) {
+  flushPride();
+  if (
+    nextView === "settings" &&
+    ["today", "explore", "plan", "journal"].includes(view)
+  ) {
+    returningView = view;
+  }
   view = nextView;
   render();
   main.querySelector("h1").focus({ preventScroll: true });
@@ -305,9 +373,33 @@ function setView(nextView) {
 }
 
 function render() {
+  renderedDay = localDay();
+  const views = {
+    welcome: ["What should we call you?", showWelcome],
+    seasons: ["When do your seasons start?", showSeasonSetup],
+    today: ["Today", showToday],
+    explore: ["Explore", showExplore],
+    plan: ["Plan", showPlans],
+    journal: ["Journal", showJournal],
+    settings: ["Settings", showSettings],
+    profile: ["Name and seasons", showSeasonSetup],
+    dashboard: ["Your dashboard", showDashboard],
+    privacy: ["Data & privacy", showInformation],
+    impressum: ["Impressum", showInformation],
+    about: ["About Seasonal Living", showInformation],
+    feedback: ["Leave feedback", showInformation],
+  };
+  const [titleText, show] = views[view];
+  const setup = view === "welcome" || view === "seasons";
   const activeSeason = view === "explore" ? season : currentSeason();
   document.body.dataset.season = activeSeason;
-  document.body.dataset.view = view;
+  document.body.dataset.view = ["today", "explore", "plan", "journal"].includes(
+    view,
+  )
+    ? view
+    : "utility";
+  get("settings").hidden = setup || view === "settings";
+  get("main-navigation").hidden = setup;
   get("season-label").textContent = currentSeason() + " · Germany";
   for (const tab of document.querySelectorAll("[data-view]")) {
     if (tab.dataset.view === view) tab.setAttribute("aria-current", "page");
@@ -315,15 +407,23 @@ function render() {
   }
   announce();
   main.replaceChildren();
-  const title = build("h1", view[0].toUpperCase() + view.slice(1));
+  const title = build("h1", titleText);
   title.tabIndex = -1;
   main.append(title);
-  ({
-    today: showToday,
-    explore: showExplore,
-    plan: showPlans,
-    journal: showJournal,
-  })[view]();
+  show();
+}
+
+function refreshDay() {
+  if (
+    document.hidden ||
+    dialog.open ||
+    localDay() === renderedDay ||
+    !["today", "explore", "plan", "journal", "dashboard"].includes(view)
+  )
+    return;
+  flushPride();
+  if (season === seasonCalendar(renderedDay)[0].name) season = currentSeason();
+  render();
 }
 
 function formDialog(title, content, saveLabel, onSave, theme = "") {
@@ -368,15 +468,352 @@ function saveReflection(entry) {
   const reflections = state.reflections.filter(
     ({ date }) => date !== entry.date,
   );
-  if (entry.mood || entry.energy || entry.pride.length) reflections.push(entry);
+  if (entry.mood || entry.energy || entry.pride.some(Boolean))
+    reflections.push(entry);
   return commit({ ...state, reflections });
+}
+
+function showWelcome() {
+  const name = inputOf("text", profileDraft, false);
+  name.autocomplete = "given-name";
+  name.maxLength = 60;
+  const form = build("form", "", "card settings-form");
+  form.append(
+    build("p", "Use the name you’d like to see in your daily greeting."),
+    field("Your name", name),
+    submit("Continue"),
+    button("Skip name", () => {
+      profileDraft = "";
+      setView("seasons");
+    }),
+  );
+  form.addEventListener("submit", (event) => {
+    event.preventDefault();
+    profileDraft = name.value.trim();
+    setView("seasons");
+  });
+  main.append(form);
+}
+
+function seasonFields(starts) {
+  const group = build("div", "", "date-settings");
+  const controls = seasonNames.map((name) => {
+    const [monthValue, dayValue] = starts[name].split("-").map(Number);
+    const month = document.createElement("select");
+    const day = document.createElement("select");
+    month.setAttribute("aria-label", name + " month");
+    day.setAttribute("aria-label", name + " day");
+    monthNames.forEach((label, index) =>
+      month.add(new Option(label, index + 1)),
+    );
+    month.value = monthValue;
+    function populateDays(selectedDay) {
+      const count = new Date(
+        Date.UTC(2001, Number(month.value), 0),
+      ).getUTCDate();
+      day.replaceChildren(
+        ...Array.from({ length: count }, (_, i) => new Option(i + 1, i + 1)),
+      );
+      day.value = Math.min(selectedDay, count);
+    }
+    populateDays(dayValue);
+    month.addEventListener("change", () => populateDays(Number(day.value)));
+    const dates = build("fieldset");
+    dates.append(
+      build("legend", name),
+      field("Month", month),
+      field("Day", day),
+    );
+    group.append(dates);
+    return { name, month, day };
+  });
+  return {
+    group,
+    read: () =>
+      Object.fromEntries(
+        controls.map(({ name, month, day }) => [
+          name,
+          [month.value, day.value]
+            .map((part) => part.padStart(2, "0"))
+            .join("-"),
+        ]),
+      ),
+  };
+}
+
+function showSeasonSetup() {
+  const editing = view === "profile";
+  const name = inputOf("text", state.profile?.name ?? profileDraft, false);
+  name.autocomplete = "given-name";
+  name.maxLength = 60;
+  const { group, read } = seasonFields(state.profile?.starts ?? defaultStarts);
+  const form = build("form", "", "card settings-form");
+  if (editing) form.append(field("Your name", name));
+  const status = build("p", "", "status");
+  status.setAttribute("role", "status");
+  form.append(
+    build(
+      "p",
+      "Choose a month and day for each season. The dates repeat every year.",
+      "muted",
+    ),
+    group,
+    submit(editing ? "Save settings" : "Start using Seasonal Living"),
+    button("Back", () => setView(editing ? "settings" : "welcome")),
+    status,
+  );
+  form.addEventListener("submit", (event) => {
+    event.preventDefault();
+    const starts = read();
+    if (!validStarts(starts)) {
+      status.textContent = "Choose a different start date for each season.";
+      return;
+    }
+    if (commit({ ...state, profile: { name: name.value.trim(), starts } })) {
+      season = currentSeason();
+      setView(editing ? "settings" : "today");
+      if (editing) announce("Settings saved.");
+    }
+  });
+  main.append(form);
+}
+
+function showSettings() {
+  const links = build("section", "", "card settings-list");
+  for (const [label, target] of [
+    ["Name and seasons", "profile"],
+    ["Dashboard", "dashboard"],
+    ["Data & privacy", "privacy"],
+    ["Impressum", "impressum"],
+    ["About the project", "about"],
+    ["Leave feedback", "feedback"],
+  ])
+    links.append(button(label, () => setView(target)));
+  main.append(
+    links,
+    button("Back to " + returningView, () => setView(returningView)),
+  );
+}
+
+function showInformation() {
+  const card = build("section", "", "card");
+  if (view === "privacy") {
+    const actions = build("div", "", "actions");
+    actions.append(
+      button("Export backup", () =>
+        download(
+          JSON.stringify(state),
+          "application/json",
+          "seasonal-backup.json",
+        ),
+      ),
+      button("Import backup", () => get("backup-file").click()),
+    );
+    card.append(
+      build(
+        "p",
+        "This preview saves your name, season dates, check-ins, plans and memories in this browser.",
+      ),
+      build(
+        "p",
+        "Backups contain this personal data, including notes and photos. Opening Google Calendar shares a plan’s title and date with Google.",
+      ),
+      actions,
+    );
+  } else {
+    const copies = {
+      impressum: "Publisher details will be added before public launch.",
+      about:
+        "Seasonal Living helps you find, plan and remember everyday experiences in Germany.",
+      feedback: "The feedback form will be added in a later preview.",
+    };
+    card.append(build("p", copies[view]));
+  }
+  main.append(
+    card,
+    button("Back to settings", () => setView("settings")),
+  );
+}
+
+function dashboardRange(day, period) {
+  const year = day.slice(0, 4);
+  if (period === "year") {
+    return {
+      start: year + "-01-01",
+      end: Number(year) + 1 + "-01-01",
+      label: year,
+    };
+  }
+  if (period === "season") {
+    const { name, start, end } = seasonCalendar(day)[0];
+    const last = offsetDay(end, -1);
+    const years =
+      start.slice(0, 4) +
+      (start.slice(0, 4) === last.slice(0, 4) ? "" : "–" + last.slice(0, 4));
+    return { start, end, label: name + " " + years };
+  }
+  const start = day.slice(0, 7) + "-01";
+  const next = new Date(start + "T00:00:00Z");
+  next.setUTCMonth(next.getUTCMonth() + 1);
+  return {
+    start,
+    end: next.toISOString().slice(0, 10),
+    label: monthFormat.format(new Date(start)) + " " + year,
+  };
+}
+
+function showDashboard() {
+  const controls = build("div", "", "scale");
+  for (const [period, label] of [
+    ["month", "Month"],
+    ["season", "Season"],
+    ["year", "Year"],
+  ]) {
+    const choice = button(label, () => {
+      dashboardPeriod = period;
+      render();
+      main.querySelector('.scale [aria-pressed="true"]').focus();
+    });
+    choice.setAttribute("aria-pressed", String(period === dashboardPeriod));
+    controls.append(choice);
+  }
+  const { start, end, label } = dashboardRange(
+    dashboardDay ?? localDay(),
+    dashboardPeriod,
+  );
+  const inDateRange = (day) => day && day >= start && day < end;
+  const inRange = (entry) => inDateRange(entry.date);
+  const reflections = state.reflections.filter(inRange);
+  const metrics = build("div", "", "metrics");
+  for (const [name, value] of [
+    ["Experiences logged", state.memories.filter(inRange).length],
+    [
+      "Plans saved",
+      state.plans.filter(inRange).length +
+        state.memories.filter(({ plannedDate }) => inDateRange(plannedDate))
+          .length,
+    ],
+    [
+      "Check-in days",
+      reflections.filter((entry) => entry.mood || entry.energy).length,
+    ],
+    [
+      "Pride notes",
+      reflections.flatMap((entry) => entry.pride.filter(Boolean)).length,
+    ],
+  ]) {
+    const tile = build("div", "", "card");
+    tile.append(build("strong", String(value)), build("span", name));
+    metrics.append(tile);
+  }
+  const heading = build("h2", label);
+  const periodNav = build("div", "", "actions");
+  for (const [label, day] of [
+    ["Previous period", offsetDay(start, -1)],
+    ["Next period", end],
+  ]) {
+    periodNav.append(
+      button(label, () => {
+        dashboardDay = day;
+        render();
+        main.querySelector("h2").tabIndex = -1;
+        main.querySelector("h2").focus();
+      }),
+    );
+  }
+  const dates = build(
+    "p",
+    dayFormat.format(new Date(start)) +
+      " – " +
+      dayFormat.format(new Date(offsetDay(end, -1))),
+    "muted",
+  );
+  main.append(
+    controls,
+    heading,
+    dates,
+    periodNav,
+    metrics,
+    button("Back to settings", () => setView("settings"), "back"),
+  );
+}
+
+function flushPride() {
+  clearTimeout(prideTimer);
+  const save = pendingPride;
+  pendingPride = undefined;
+  if (save) save();
 }
 
 function showToday() {
   const day = localDay();
   const activeSeason = currentSeason();
-  const entry = reflection(day);
+  const name = state.profile?.name;
   main.append(build("p", dayFormat.format(new Date(day)), "muted"));
+
+  const checkIn = build("section", "", "card check-in");
+  checkIn.append(
+    build(
+      "h2",
+      name ? "How do you feel today, " + name + "?" : "How do you feel today?",
+    ),
+  );
+  for (const [key, label, values] of [
+    ["mood", "Mood", moods],
+    ["energy", "Energy", energyLevels],
+  ]) {
+    const title = build("h3", label);
+    const scale = build("div", "", "scale");
+    scale.setAttribute("role", "group");
+    scale.setAttribute("aria-label", label);
+    for (const value of values) {
+      const choice = button(value, () => {
+        flushPride();
+        const entry = reflection(day);
+        const selected = entry[key] === value ? "" : value;
+        if (saveReflection({ ...entry, [key]: selected })) {
+          for (const option of scale.children)
+            option.setAttribute(
+              "aria-pressed",
+              String(option.textContent === selected),
+            );
+          announce(label + (selected ? " saved for today." : " cleared."));
+        }
+      });
+      choice.setAttribute(
+        "aria-pressed",
+        String(reflection(day)[key] === value),
+      );
+      scale.append(choice);
+    }
+    checkIn.append(title, scale);
+  }
+
+  const pride = build("section", "", "card");
+  const inputs = build("div", "", "pride-fields");
+  for (let index = 0; index < 3; index++) {
+    const thought = inputOf("text", reflection(day).pride[index] ?? "", false);
+    thought.placeholder = "Note " + (index + 1);
+    thought.setAttribute("aria-label", "Pride note " + (index + 1));
+    thought.maxLength = 200;
+    thought.addEventListener("input", () => {
+      clearTimeout(prideTimer);
+      pendingPride = () => {
+        const entry = reflection(day);
+        const notes = Array.from(inputs.children, (field) =>
+          field.value.trim(),
+        );
+        if (notes.every((note, i) => note === (entry.pride[i] ?? ""))) return;
+        if (saveReflection({ ...entry, pride: notes }))
+          announce("Pride notes saved.");
+      };
+      prideTimer = setTimeout(flushPride, 300);
+    });
+    thought.addEventListener("change", flushPride);
+    inputs.append(thought);
+  }
+  pride.append(build("h2", "Three things I’m proud of"), inputs);
+
   const hero = build("section", "", "hero");
   const art = new Image();
   art.src = "art/" + activeSeason.toLowerCase() + ".png";
@@ -397,98 +834,11 @@ function showToday() {
       "primary wide",
     ),
   );
-  const checkIn = build("section", "", "card check-in");
-  const choices = [
-    entry.mood && "Mood: " + entry.mood,
-    entry.energy && "Energy: " + entry.energy,
-  ].filter(Boolean);
-  checkIn.append(
-    build("h2", "How are you feeling?"),
-    build(
-      "p",
-      choices.join(" · ") || "A quick, optional mood and energy check-in.",
-      "muted",
-    ),
-    button(
-      choices.length ? "Edit check-in" : "Check in",
-      () => editCheckIn(entry),
-      "wide",
-    ),
-  );
-  const pride = build("section", "", "card");
-  pride.append(build("h2", "Small things to be proud of"));
-  entry.pride.forEach((value, index) => {
-    const row = build("p", value + " ");
-    const remove = button("Remove", () => {
-      if (
-        saveReflection({
-          ...entry,
-          pride: entry.pride.filter((_, i) => i !== index),
-        })
-      )
-        render();
-    });
-    remove.setAttribute("aria-label", "Remove pride entry " + (index + 1));
-    row.append(remove);
-    pride.append(row);
-  });
-  if (entry.pride.length < 3) {
-    const form = build("form", "", "inline-add");
-    const thought = inputOf("text");
-    thought.placeholder = "Something from today";
-    thought.setAttribute("aria-label", "A pride entry");
-    thought.maxLength = 200;
-    form.append(thought, submit("Add"));
-    form.addEventListener("submit", (event) => {
-      event.preventDefault();
-      if (
-        thought.value.trim() &&
-        saveReflection({
-          ...entry,
-          pride: [...entry.pride, thought.value.trim()],
-        })
-      ) {
-        render();
-        announce("Pride entry saved for today.");
-      }
-    });
-    pride.append(form);
-  }
-  main.append(hero, checkIn, pride);
-}
-
-function editCheckIn(entry) {
-  function choices(label, values, current) {
-    const group = document.createElement("fieldset");
-    group.append(build("legend", label + " (optional)"));
-    for (const value of ["", ...values]) {
-      const option = inputOf("radio", value, false);
-      option.name = label.toLowerCase();
-      option.checked = current === value;
-      const labelElement = document.createElement("label");
-      labelElement.append(option, value || "Skip");
-      group.append(labelElement);
-    }
-    return group;
-  }
-  const form = formDialog(
-    "How are you feeling?",
-    [
-      choices("Mood", moods, entry.mood),
-      choices("Energy", energyLevels, entry.energy),
-    ],
-    "Save check-in",
-    () => {
-      const values = new FormData(form);
-      const mood = values.get("mood");
-      const energy = values.get("energy");
-      if (saveReflection({ ...entry, mood, energy })) {
-        return mood || energy
-          ? "Check-in saved for today."
-          : "Check-in cleared.";
-      }
-    },
-    "mood",
+  main.append(
+    checkIn,
+    pride,
+    button("View dashboard", () => setView("dashboard"), "wide"),
+    hero,
   );
 }
 
@@ -497,10 +847,9 @@ function showExplore() {
     build("p", "Seasonal ideas for wherever you are in Germany.", "muted"),
   );
   const seasonPicker = build("div", "", "seasons");
-  const ordered = [...seasonNames];
-  const current = currentSeason();
-  ordered.push(...ordered.splice(0, ordered.indexOf(current)));
-  for (const name of ordered) {
+  const calendar = seasonCalendar(localDay());
+  const selected = calendar.find(({ name }) => name === season);
+  for (const { name } of calendar) {
     const choice = button(name, () => {
       season = name;
       render();
@@ -511,18 +860,51 @@ function showExplore() {
   }
   const hero = build("section", "", "hero");
   hero.append(
-    build("p", season === current ? "Current season" : "Season", "eyebrow"),
+    build(
+      "p",
+      season === calendar[0].name ? "Current season" : "Season",
+      "eyebrow",
+    ),
     build("h2", season),
-    build("p", seasons[season].period, "muted"),
+    build(
+      "p",
+      shortDay.format(new Date(selected.start)) +
+        " – " +
+        shortDay.format(new Date(offsetDay(selected.end, -1))),
+      "muted",
+    ),
+  );
+  const toolbar = build("div", "", "section-header");
+  toolbar.append(
+    build("h2", "Activities"),
+    sortField(
+      "Sort activities",
+      [
+        ["category", "List order"],
+        ["title", "A–Z"],
+        ["todo", "To do first"],
+      ],
+      exploreSort,
+      (value) => {
+        exploreSort = value;
+      },
+    ),
   );
   const grid = build("div", "", "categories");
   categories.forEach(([name, subtitle], category) => {
     const card = build("section", "", "card");
     card.append(build("h2", name), build("p", subtitle, "muted"));
-    for (const activity of state.activities) {
-      if (activity.season === season && activity.category === category)
-        card.append(ideaRow(activity));
-    }
+    const activities = state.activities.filter(
+      (item) => item.season === season && item.category === category,
+    );
+    if (exploreSort === "title")
+      activities.sort((a, b) => a.title.localeCompare(b.title));
+    if (exploreSort === "todo")
+      activities.sort(
+        (a, b) =>
+          Number(Boolean(latestMemory(a))) - Number(Boolean(latestMemory(b))),
+      );
+    for (const activity of activities) card.append(ideaRow(activity));
     const form = build("form", "", "inline-add");
     const input = inputOf("text");
     input.placeholder = "Add an activity";
@@ -549,22 +931,89 @@ function showExplore() {
     card.append(form);
     grid.append(card);
   });
-  main.append(seasonPicker, hero, grid);
+  main.append(seasonPicker, hero, toolbar, grid);
+}
+
+function sortField(label, options, selected, update) {
+  const select = document.createElement("select");
+  select.setAttribute("aria-label", label);
+  for (const [value, name] of options) select.add(new Option(name, value));
+  select.value = selected;
+  select.addEventListener("change", () => {
+    update(select.value);
+    render();
+    main.querySelector("select").focus();
+  });
+  return select;
+}
+
+function relatedTo(entry, activity) {
+  if (entry.activityId) return entry.activityId === activity.id;
+  return (
+    entry.title === activity.title &&
+    state.activities.filter((item) => item.title === entry.title).length === 1
+  );
+}
+
+function latestMemory(activity) {
+  return state.memories
+    .filter((memory) => relatedTo(memory, activity))
+    .sort((a, b) => (b.date ?? "").localeCompare(a.date ?? ""))[0];
 }
 
 function ideaRow(activity) {
   const row = build("div", "", "idea");
+  const memory = latestMemory(activity);
+  const plan = state.plans.find((entry) => relatedTo(entry, activity));
+  const mark = document.createElement("input");
+  mark.type = "checkbox";
+  mark.checked = Boolean(memory);
+  mark.id = "activity-" + activity.id;
+  mark.setAttribute(
+    "aria-label",
+    (memory ? "View memory for " : "Mark complete: ") + activity.title,
+  );
+  mark.addEventListener("change", () => {
+    mark.checked = Boolean(memory);
+    editMemory(
+      memory ?? { title: activity.title, activityId: activity.id },
+      memory ? undefined : plan?.id,
+    );
+  });
+  const label = build("label", activity.title);
+  label.htmlFor = mark.id;
+  const title = build("div", "", "idea-title");
+  title.append(mark, label);
+  const summary = build("div");
+  summary.append(
+    title,
+    build(
+      "small",
+      plan
+        ? "Planned · " + shortDay.format(new Date(plan.date))
+        : activity.type,
+    ),
+  );
   const actions = build("div", "", "actions");
-  actions.append(
-    button("Plan", () => choosePlanDate(activity.title), "primary"),
-    button("Log", () => editMemory({ title: activity.title })),
-    button("Edit", () => editIdea(activity, row)),
-  );
-  row.append(
-    build("h3", activity.title),
-    build("p", activity.type, "muted"),
-    actions,
-  );
+  if (memory)
+    actions.append(
+      button("Log again", () =>
+        editMemory({ title: activity.title, activityId: activity.id }),
+      ),
+    );
+  else if (plan) actions.append(button("Calendar", () => exportPlan(plan)));
+  else
+    actions.append(
+      button(
+        "Plan",
+        () => choosePlanDate(activity.title, { activityId: activity.id }),
+        "primary",
+      ),
+    );
+  const edit = button("Edit", () => editIdea(activity, row));
+  edit.setAttribute("aria-label", "Edit " + activity.title);
+  actions.append(edit);
+  row.append(summary, actions);
   return row;
 }
 
@@ -630,7 +1079,12 @@ function choosePlanDate(title, existing) {
     "Review plan",
     () => {
       if (!validDate(date.value)) return;
-      const plan = { id: existing?.id ?? newId(), title, date: date.value };
+      const plan = {
+        id: existing?.id ?? newId(),
+        activityId: existing?.activityId,
+        title,
+        date: date.value,
+      };
       const review = formDialog(
         "Review your plan",
         [
@@ -679,7 +1133,7 @@ function showPlans() {
     actions.append(
       button("Add to calendar", () => exportPlan(plan), "primary"),
       button("Log experience", () =>
-        editMemory({ title: plan.title }, plan.id),
+        editMemory({ title: plan.title, activityId: plan.activityId }, plan.id),
       ),
       button("Change date", () => choosePlanDate(plan.title, plan)),
       button("Remove", () => {
@@ -799,18 +1253,34 @@ function showJournal() {
   main.append(
     build(
       "p",
-      "Keep a memory of the things you did, planned or spontaneous.",
+      "Revisit what you did and keep the details you want to remember.",
       "muted",
     ),
-    button(
-      "Log an experience",
-      () => editMemory({ title: "" }),
-      "primary wide",
+  );
+  const toolbar = build("div", "", "actions");
+  toolbar.append(
+    button("Log an experience", () => editMemory({ title: "" }), "primary"),
+    sortField(
+      "Sort memories",
+      [
+        ["recent", "Newest first"],
+        ["oldest", "Oldest first"],
+      ],
+      journalSort,
+      (value) => {
+        journalSort = value;
+      },
     ),
   );
-  const memories = [...state.memories].sort((a, b) =>
-    (b.date ?? "").localeCompare(a.date ?? ""),
-  );
+  main.append(toolbar);
+  const dated = state.memories
+    .filter(({ date }) => date)
+    .sort((a, b) =>
+      journalSort === "recent"
+        ? b.date.localeCompare(a.date)
+        : a.date.localeCompare(b.date),
+    );
+  const memories = [...dated, ...state.memories.filter(({ date }) => !date)];
   if (!memories.length) {
     const empty = build("section", "", "card");
     empty.append(
@@ -818,28 +1288,52 @@ function showJournal() {
       build("p", "A short note or a photo is enough.", "muted"),
     );
     main.append(empty);
+    return;
   }
+  const list = build("section", "", "card memory-list");
+  list.append(build("h2", "Memories"));
   for (const memory of memories) {
-    const card = build("article", "", "card");
+    const item = build("details");
+    const summary = build("summary");
     const date = memory.date
       ? dayFormat.format(new Date(memory.date))
       : "Date missing · Imported from an earlier version";
-    card.append(build("p", date, "muted"), build("h2", memory.title));
-    if (memory.note) card.append(build("p", memory.note, "note"));
+    const meta = [
+      date,
+      memory.photos.length ? memory.photos.length + " photos" : "",
+    ]
+      .filter(Boolean)
+      .join(" · ");
+    summary.append(
+      build("strong", memory.title),
+      build("br"),
+      build("small", meta),
+    );
+    item.append(summary);
+    if (memory.note) item.append(build("p", memory.note, "note"));
+    if (memory.plannedDate)
+      item.append(
+        build(
+          "p",
+          "Planned for " + dayFormat.format(new Date(memory.plannedDate)),
+          "muted",
+        ),
+      );
     if (memory.photos.length) {
       const gallery = build("div", "", "gallery");
-      for (const [index, src] of memory.photos.entries()) {
+      memory.photos.forEach((src, index) => {
         const photo = new Image();
         photo.src = src;
         photo.alt = "Memory photo " + (index + 1);
         photo.loading = "lazy";
         gallery.append(photo);
-      }
-      card.append(gallery);
+      });
+      item.append(gallery);
     }
-    card.append(button("Edit memory", () => editMemory(memory)));
-    main.append(card);
+    item.append(button("Edit memory", () => editMemory(memory)));
+    list.append(item);
   }
+  main.append(list);
 }
 
 async function compressPhoto(file) {
@@ -936,6 +1430,10 @@ function editMemory(memory, planId) {
       if (readingPhotos || !title.value.trim()) return;
       const entry = {
         id: memory.id ?? newId(),
+        activityId: memory.activityId,
+        plannedDate:
+          memory.plannedDate ??
+          state.plans.find(({ id }) => id === planId)?.date,
         title: title.value.trim(),
         date: date.value || null,
         note: note.value,
@@ -947,7 +1445,7 @@ function editMemory(memory, planId) {
         entry,
       ];
       if (commit({ ...state, plans, memories })) {
-        view = "journal";
+        if (view === "plan") view = "journal";
         return "Memory saved.";
       }
     },
@@ -974,10 +1472,14 @@ function editMemory(memory, planId) {
 for (const tab of document.querySelectorAll("[data-view]")) {
   tab.addEventListener("click", () => setView(tab.dataset.view));
 }
-get("export").addEventListener("click", () => {
-  download(JSON.stringify(state), "application/json", "seasonal-backup.json");
+get("settings").addEventListener("click", () => setView("settings"));
+window.addEventListener("pagehide", flushPride);
+document.addEventListener("visibilitychange", () => {
+  if (document.visibilityState === "hidden") flushPride();
+  else refreshDay();
 });
-get("restore").addEventListener("click", () => get("backup-file").click());
+window.addEventListener("focus", refreshDay);
+setInterval(refreshDay, 30_000);
 get("backup-file").addEventListener("change", async (event) => {
   const file = event.target.files[0];
   event.target.value = "";
@@ -993,8 +1495,9 @@ get("backup-file").addEventListener("change", async (event) => {
   }
   if (
     confirm("Replace all current Seasonal Living data with this backup?") &&
-    commit(imported)
+    commit({ ...imported, profile: imported.profile ?? state.profile })
   ) {
+    season = currentSeason();
     render();
     announce("Backup restored.");
   }
@@ -1008,5 +1511,7 @@ try {
 } catch {
   openingMessage = "Could not read saved data. You can try importing a backup.";
 }
+view = state.profile ? "today" : "welcome";
+season = currentSeason();
 render();
 announce(openingMessage);

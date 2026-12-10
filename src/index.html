@@ -50,7 +50,8 @@
         --soft: #d1dcfa;
         --border: #c9d3ec;
       }
-      body[data-view="today"] {
+      body[data-view="today"],
+      body[data-view="utility"] {
         --bg: #f5f3ef;
         --ink: #2f2922;
         --muted: #615b52;
@@ -59,7 +60,6 @@
         --border: #d8cdbf;
         --card: #fffdfa;
       }
-      dialog[data-theme="mood"],
       .check-in {
         --bg: #f8eaf2;
         --ink: #442437;
@@ -80,13 +80,9 @@
         --card: #fbfefc;
       }
       .card.check-in,
-      dialog[data-theme="mood"],
       dialog[data-theme="plan"] {
         background: var(--bg);
         color: var(--ink);
-      }
-      .check-in .wide {
-        color: var(--accent);
       }
       .shell {
         max-width: 860px;
@@ -98,6 +94,11 @@
         justify-content: space-between;
         align-items: baseline;
         gap: 12px;
+        position: sticky;
+        top: 0;
+        z-index: 2;
+        background: var(--bg);
+        padding-block: 4px;
       }
       header strong {
         font-size: clamp(18px, 6vw, 24px);
@@ -162,7 +163,7 @@
         outline: 2px solid var(--accent);
         outline-offset: 3px;
       }
-      input:not([type="radio"]),
+      input:not([type="radio"], [type="checkbox"]),
       select,
       textarea {
         min-width: 0;
@@ -345,19 +346,131 @@
       .status:empty {
         display: none;
       }
-      footer {
-        margin-top: 24px;
+      .header-tools {
+        display: flex;
+        align-items: center;
+        gap: 8px;
       }
-      footer summary {
+      .header-tools button {
+        padding-inline: 8px;
+      }
+      .header-tools small {
+        white-space: nowrap;
+      }
+      .check-in h2 {
+        font-size: 22px;
+      }
+      .scale {
+        display: grid;
+        grid-template-columns: repeat(3, minmax(0, 1fr));
+        gap: 6px;
+        margin: 4px 0 12px;
+      }
+      .scale button {
+        padding-inline: 3px;
+      }
+      .scale button[aria-pressed="true"] {
+        background: var(--accent);
+        color: white;
+      }
+      .pride-fields,
+      .settings-list,
+      .settings-form {
+        display: grid;
+        gap: 10px;
+      }
+      .pride-fields input {
+        width: 100%;
+      }
+      .settings-list button {
+        justify-content: flex-start;
+      }
+      .date-settings {
+        display: grid;
+        gap: 8px;
+        margin-bottom: 4px;
+      }
+      .date-settings fieldset {
+        display: grid;
+        grid-template-columns: 1fr 1fr;
+        margin: 0;
+        gap: 8px;
+      }
+      .date-settings label {
+        display: grid;
+        gap: 4px;
+        align-items: initial;
+      }
+      .date-settings select {
+        width: 100%;
+      }
+      .section-header {
+        display: flex;
+        justify-content: space-between;
+        align-items: center;
+        flex-wrap: wrap;
+        gap: 8px;
+      }
+      .section-header h2 {
+        margin: 0;
+      }
+      .idea {
+        display: grid;
+        grid-template-columns: minmax(0, 1fr) auto;
+        align-items: center;
+        gap: 8px;
+      }
+      .idea h3 {
+        margin: 0;
+      }
+      .idea .inline-add {
+        grid-column: 1 / -1;
+      }
+      .idea-title {
+        display: flex;
+        align-items: center;
+        gap: 8px;
+      }
+      .idea-title input {
+        flex: 0 0 22px;
+        width: 22px;
+        height: 22px;
+        accent-color: var(--accent);
+      }
+      .idea-title label {
+        overflow-wrap: anywhere;
+      }
+      .idea .actions button {
+        padding-inline: 8px;
+      }
+      .memory-list details {
+        padding: 10px 0;
+        border-top: 1px solid var(--border);
+      }
+      .memory-list summary {
         cursor: pointer;
         min-height: 44px;
-        display: list-item;
-        padding-block: 10px;
+        padding-block: 8px;
+        overflow-wrap: anywhere;
       }
-      @media (min-width: 720px) {
-        .categories {
-          grid-template-columns: repeat(2, minmax(0, 1fr));
-          align-items: start;
+      .metrics {
+        display: grid;
+        grid-template-columns: repeat(2, minmax(0, 1fr));
+        gap: 10px;
+      }
+      .metrics .card {
+        margin: 0;
+      }
+      .metrics strong {
+        display: block;
+        font-size: 28px;
+      }
+      .back {
+        margin: 14px 0;
+      }
+      @media (max-width: 430px) {
+        .header-tools small {
+          display: none;
         }
       }
     </style>
@@ -367,9 +480,12 @@
     <div class="shell">
       <header>
         <strong>Seasonal Living</strong>
-        <small id="season-label"></small>
+        <div class="header-tools">
+          <small id="season-label"></small>
+          <button type="button" id="settings">Settings</button>
+        </div>
       </header>
-      <nav class="main-nav" aria-label="Main navigation">
+      <nav class="main-nav" id="main-navigation" aria-label="Main navigation">
         <button type="button" data-view="today" aria-current="page">
           Today
         </button>
@@ -382,25 +498,12 @@
         ><p>Enable JavaScript to use the Seasonal Living preview.</p></noscript
       >
       <p class="status" id="status" role="status"></p>
-      <footer>
-        <details>
-          <summary>Privacy and backup</summary>
-          <p>
-            Data is saved in this browser. A backup contains your activities,
-            check-ins, plans, notes and photos. Keep it somewhere private.
-          </p>
-          <div class="actions">
-            <button type="button" id="export">Export backup</button>
-            <button type="button" id="restore">Import backup</button>
-            <input
-              id="backup-file"
-              type="file"
-              accept=".json,application/json"
-              hidden
-            />
-          </div>
-        </details>
-      </footer>
+      <input
+        id="backup-file"
+        type="file"
+        accept=".json,application/json"
+        hidden
+      />
     </div>
     <dialog id="dialog" aria-labelledby="dialog-title"></dialog>
   </body>
