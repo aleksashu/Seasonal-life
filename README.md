@@ -6,7 +6,26 @@ Seasonal Living is a personal project that helps people in Germany discover, pla
 
 ## Project status
 
-The clickable HTML v9 prototype is ready for usability testing in Figma. The planned MVP navigation is documented on the UX & Navigation page. [Figma prototype](https://www.figma.com/proto/7WQELxUoo9uhudv9hmjnQK/Seasonal-life?page-id=3%3A2&node-id=10-60&scaling=scale-down&starting-point-node-id=10%3A60) · [Planned MVP navigation](https://www.figma.com/design/7WQELxUoo9uhudv9hmjnQK/Seasonal-life?node-id=3-4)
+The v10 browser preview brings the seasonal lists and memories from HTML v8.2 and v9 together with the four destinations from the MVP prototype. Use it to test the flows and persistence. Final MVP scope, release language and the production stack remain open. [Figma MVP prototype](https://www.figma.com/proto/7WQELxUoo9uhudv9hmjnQK/Seasonal-life?page-id=3%3A2&node-id=24-11&scaling=scale-down&starting-point-node-id=24%3A11) · [Figma HTML v9 reference](https://www.figma.com/proto/7WQELxUoo9uhudv9hmjnQK/Seasonal-life?page-id=3%3A2&node-id=10-60&scaling=scale-down&starting-point-node-id=10%3A60)
+
+## Run the preview
+
+From the repository root, run the following command and open [the local preview](http://127.0.0.1:8000/).
+
+```sh
+python3 -m http.server 8000 --bind 127.0.0.1 --directory src
+```
+
+- In **Today**, save or skip an optional mood and energy check-in. Record up to three things you feel proud of that day.
+- In **Explore**, browse by season and category, add or edit an activity, and choose **Plan** or **Log**.
+- In **Plan**, review a date, save it and export an all-day event to Google Calendar or an ICS file. Calendar export includes the title and planned date.
+- In **Journal**, log spontaneous or planned experiences on their actual dates. Multiple memories can have the same title. Add notes and photos to individual memories.
+
+The preview stores data in the current browser and origin. Open **Privacy and backup** to transfer data between browsers or to restore an HTML v8.2 or v9 backup. Imported entries without an actual date appear as undated memories. The preview uses local storage for photos and is subject to the browser’s storage limits.
+
+## Review changes
+
+Comment on the relevant frame in Figma for interface feedback. Use the local preview for behavior and data checks, and track implementation changes in GitHub pull requests. Record product decisions in Notion.
 
 ## Where work lives
 
@@ -27,4 +46,4 @@ The clickable HTML v9 prototype is ready for usability testing in Figma. The pla
 | [Design principles](docs/design-principles.md) | Experience principles, category subtitles and prototype priorities. |
 | [Architecture](docs/architecture.md) | Product constraints, a conceptual model and open technical decisions. |
 | [prototypes/](prototypes/) | Reserved for future prototype artifacts that belong in version control. |
-| [src/](src/) | Reserved for application source after development is approved. |
+| [src/](src/) | Runnable v10 browser preview and its assets. |
