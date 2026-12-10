@@ -1,0 +1,510 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>Seasonal Living</title>
+    <style>
+      * {
+        box-sizing: border-box;
+      }
+      [hidden] {
+        display: none !important;
+      }
+      body {
+        --bg: #fae8d8;
+        --ink: #40261d;
+        --muted: #71584e;
+        --accent: #a44225;
+        --soft: #f3c9a0;
+        --border: #e7c7b5;
+        --card: #fffdf9;
+        margin: 0;
+        color: var(--ink);
+        background: var(--bg);
+        font:
+          16px/1.45 system-ui,
+          sans-serif;
+      }
+      body[data-season="Spring"] {
+        --bg: #f4f6df;
+        --ink: #34462b;
+        --muted: #4a5b41;
+        --accent: #486928;
+        --soft: #e2edbc;
+        --border: #ced7b4;
+      }
+      body[data-season="Summer"] {
+        --bg: #fff3d4;
+        --ink: #164c50;
+        --muted: #375d5e;
+        --accent: #086c71;
+        --soft: #bce9df;
+        --border: #c9d9c9;
+      }
+      body[data-season="Winter"] {
+        --bg: #e9edfc;
+        --ink: #303f72;
+        --muted: #4d5874;
+        --accent: #445996;
+        --soft: #d1dcfa;
+        --border: #c9d3ec;
+      }
+      body[data-view="today"],
+      body[data-view="utility"] {
+        --bg: #f5f3ef;
+        --ink: #2f2922;
+        --muted: #615b52;
+        --accent: #54473a;
+        --soft: #e8dfd3;
+        --border: #d8cdbf;
+        --card: #fffdfa;
+      }
+      .check-in {
+        --bg: #f8eaf2;
+        --ink: #442437;
+        --muted: #66485b;
+        --accent: #733957;
+        --soft: #eed1e2;
+        --border: #ddbdcf;
+        --card: #fffcfe;
+      }
+      body[data-view="plan"],
+      dialog[data-theme="plan"] {
+        --bg: #eaf2f0;
+        --ink: #193a36;
+        --muted: #46635e;
+        --accent: #285650;
+        --soft: #cee4de;
+        --border: #bfd5d0;
+        --card: #fbfefc;
+      }
+      .card.check-in,
+      dialog[data-theme="plan"] {
+        background: var(--bg);
+        color: var(--ink);
+      }
+      .shell {
+        max-width: 860px;
+        padding: 20px 20px 104px;
+        margin: auto;
+      }
+      header {
+        display: flex;
+        justify-content: space-between;
+        align-items: baseline;
+        gap: 12px;
+        position: sticky;
+        top: 0;
+        z-index: 2;
+        background: var(--bg);
+        padding-block: 4px;
+      }
+      header strong {
+        font-size: clamp(18px, 6vw, 24px);
+      }
+      main {
+        margin-top: 40px;
+      }
+      h1,
+      .hero h2 {
+        font-family: Georgia, serif;
+        font-weight: normal;
+      }
+      h1 {
+        font-size: clamp(36px, 9vw, 46px);
+        line-height: 1.08;
+        margin: 0 0 8px;
+      }
+      h2 {
+        font-size: 24px;
+        line-height: 1.2;
+        margin: 0 0 10px;
+      }
+      h3 {
+        font-size: 17px;
+        margin: 0;
+      }
+      p {
+        margin: 0 0 14px;
+      }
+      button,
+      input,
+      select,
+      textarea {
+        font: inherit;
+        color: inherit;
+      }
+      button,
+      .button {
+        display: inline-flex;
+        align-items: center;
+        justify-content: center;
+        min-height: 44px;
+        padding: 8px 13px;
+        border: 1px solid var(--border);
+        border-radius: 11px;
+        background: var(--card);
+        cursor: pointer;
+        font-weight: 650;
+        font-size: 14px;
+        text-decoration: none;
+        color: var(--ink);
+      }
+      .primary {
+        color: white;
+        background: var(--accent);
+        border-color: var(--accent);
+      }
+      .wide {
+        width: 100%;
+      }
+      :focus-visible {
+        outline: 2px solid var(--accent);
+        outline-offset: 3px;
+      }
+      input:not([type="radio"], [type="checkbox"]),
+      select,
+      textarea {
+        min-width: 0;
+        min-height: 44px;
+        padding: 8px 10px;
+        background: var(--card);
+        border: 1px solid var(--border);
+        border-radius: 9px;
+      }
+      textarea {
+        width: 100%;
+        resize: vertical;
+      }
+      button[aria-pressed="true"],
+      [aria-current="page"] {
+        background: var(--soft);
+      }
+      .muted,
+      small,
+      time {
+        color: var(--muted);
+      }
+      .card,
+      .hero {
+        margin: 22px 0;
+        padding: 16px;
+        border: 1px solid var(--border);
+        border-radius: 17px;
+        background: var(--card);
+        overflow-wrap: anywhere;
+      }
+      .hero {
+        position: relative;
+        isolation: isolate;
+        overflow: hidden;
+        background: var(--soft);
+      }
+      .hero img {
+        position: absolute;
+        z-index: -1;
+        width: 116px;
+        height: auto;
+        top: 24px;
+        right: 12px;
+      }
+      .hero h2 {
+        font-size: 30px;
+      }
+      .eyebrow {
+        font-size: 12px;
+        font-weight: 800;
+        text-transform: uppercase;
+      }
+      .actions {
+        display: flex;
+        gap: 8px;
+        flex-wrap: wrap;
+        align-items: center;
+      }
+      .main-nav {
+        position: fixed;
+        z-index: 1;
+        bottom: 0;
+        left: 0;
+        right: 0;
+        background: var(--card);
+        border-top: 1px solid var(--border);
+        padding: 8px max(10px, calc((100% - 820px) / 2))
+          max(8px, env(safe-area-inset-bottom));
+        display: grid;
+        grid-template-columns: repeat(4, minmax(0, 1fr));
+        gap: 3px;
+      }
+      .main-nav button {
+        border: 0;
+        min-height: 50px;
+        padding-inline: 3px;
+      }
+      .seasons {
+        display: grid;
+        grid-template-columns: repeat(4, minmax(0, 1fr));
+        gap: 6px;
+      }
+      .seasons button {
+        padding-inline: 3px;
+      }
+      .categories {
+        display: grid;
+        grid-template-columns: 1fr;
+        gap: 12px;
+        margin-top: 16px;
+      }
+      .categories .card {
+        margin: 0;
+      }
+      .idea {
+        padding: 12px 0;
+        border-top: 1px solid var(--border);
+      }
+      .idea h3 {
+        margin-bottom: 5px;
+      }
+      .idea .actions button {
+        padding-inline: 9px;
+      }
+      .inline-add {
+        display: flex;
+        flex-wrap: wrap;
+        gap: 6px;
+        margin-top: 9px;
+      }
+      .inline-add input {
+        flex: 1 1 110px;
+      }
+      dialog {
+        width: min(calc(100% - 32px), 510px);
+        max-height: calc(100dvh - 32px);
+        overflow: auto;
+        padding: 20px;
+        border: 1px solid var(--border);
+        border-radius: 17px;
+        background: var(--card);
+        color: var(--ink);
+      }
+      dialog::backdrop {
+        background: #28191180;
+      }
+      dialog form {
+        display: grid;
+        gap: 14px;
+      }
+      .field {
+        display: grid;
+        gap: 5px;
+      }
+      fieldset {
+        display: flex;
+        flex-wrap: wrap;
+        gap: 6px;
+        padding: 8px;
+        border: 1px solid var(--border);
+        border-radius: 10px;
+      }
+      fieldset label {
+        display: flex;
+        align-items: center;
+        min-height: 42px;
+      }
+      fieldset input {
+        accent-color: var(--accent);
+      }
+      .gallery {
+        display: grid;
+        grid-template-columns: repeat(3, minmax(0, 1fr));
+        gap: 8px;
+      }
+      .gallery > div {
+        position: relative;
+      }
+      .gallery img {
+        width: 100%;
+        aspect-ratio: 1;
+        object-fit: cover;
+        border-radius: 10px;
+      }
+      .gallery button {
+        position: absolute;
+        right: 3px;
+        top: 3px;
+        min-width: 44px;
+      }
+      .note {
+        white-space: pre-wrap;
+      }
+      .status {
+        padding: 10px;
+        background: var(--card);
+        border-radius: 9px;
+      }
+      .status:empty {
+        display: none;
+      }
+      .header-tools {
+        display: flex;
+        align-items: center;
+        gap: 8px;
+      }
+      .header-tools button {
+        padding-inline: 8px;
+      }
+      .header-tools small {
+        white-space: nowrap;
+      }
+      .check-in h2 {
+        font-size: 22px;
+      }
+      .scale {
+        display: grid;
+        grid-template-columns: repeat(3, minmax(0, 1fr));
+        gap: 6px;
+        margin: 4px 0 12px;
+      }
+      .scale button {
+        padding-inline: 3px;
+      }
+      .scale button[aria-pressed="true"] {
+        background: var(--accent);
+        color: white;
+      }
+      .pride-fields,
+      .settings-list,
+      .settings-form {
+        display: grid;
+        gap: 10px;
+      }
+      .pride-fields input {
+        width: 100%;
+      }
+      .settings-list button {
+        justify-content: flex-start;
+      }
+      .date-settings {
+        display: grid;
+        gap: 8px;
+        margin-bottom: 4px;
+      }
+      .date-settings fieldset {
+        display: grid;
+        grid-template-columns: 1fr 1fr;
+        margin: 0;
+        gap: 8px;
+      }
+      .date-settings label {
+        display: grid;
+        gap: 4px;
+        align-items: initial;
+      }
+      .date-settings select {
+        width: 100%;
+      }
+      .section-header {
+        display: flex;
+        justify-content: space-between;
+        align-items: center;
+        flex-wrap: wrap;
+        gap: 8px;
+      }
+      .section-header h2 {
+        margin: 0;
+      }
+      .idea {
+        display: grid;
+        grid-template-columns: minmax(0, 1fr) auto;
+        align-items: center;
+        gap: 8px;
+      }
+      .idea h3 {
+        margin: 0;
+      }
+      .idea .inline-add {
+        grid-column: 1 / -1;
+      }
+      .idea-title {
+        display: flex;
+        align-items: center;
+        gap: 8px;
+      }
+      .idea-title input {
+        flex: 0 0 22px;
+        width: 22px;
+        height: 22px;
+        accent-color: var(--accent);
+      }
+      .idea-title label {
+        overflow-wrap: anywhere;
+      }
+      .idea .actions button {
+        padding-inline: 8px;
+      }
+      .memory-list details {
+        padding: 10px 0;
+        border-top: 1px solid var(--border);
+      }
+      .memory-list summary {
+        cursor: pointer;
+        min-height: 44px;
+        padding-block: 8px;
+        overflow-wrap: anywhere;
+      }
+      .metrics {
+        display: grid;
+        grid-template-columns: repeat(2, minmax(0, 1fr));
+        gap: 10px;
+      }
+      .metrics .card {
+        margin: 0;
+      }
+      .metrics strong {
+        display: block;
+        font-size: 28px;
+      }
+      .back {
+        margin: 14px 0;
+      }
+      @media (max-width: 430px) {
+        .header-tools small {
+          display: none;
+        }
+      }
+    </style>
+    <script defer src="app.js"></script>
+  </head>
+  <body>
+    <div class="shell">
+      <header>
+        <strong>Seasonal Living</strong>
+        <div class="header-tools">
+          <small id="season-label"></small>
+          <button type="button" id="settings">Settings</button>
+        </div>
+      </header>
+      <nav class="main-nav" id="main-navigation" aria-label="Main navigation">
+        <button type="button" data-view="today" aria-current="page">
+          Today
+        </button>
+        <button type="button" data-view="explore">Explore</button>
+        <button type="button" data-view="plan">Plan</button>
+        <button type="button" data-view="journal">Journal</button>
+      </nav>
+      <main id="screen"></main>
+      <noscript
+        ><p>Enable JavaScript to use the Seasonal Living preview.</p></noscript
+      >
+      <p class="status" id="status" role="status"></p>
+      <input
+        id="backup-file"
+        type="file"
+        accept=".json,application/json"
+        hidden
+      />
+    </div>
+    <dialog id="dialog" aria-labelledby="dialog-title"></dialog>
+  </body>
+</html>
